@@ -2,6 +2,8 @@
 
 n8n is a workflow automation tool with 400+ integrations, AI agents and a visual editor. Connect apps and APIs, react to webhooks, run jobs on a schedule, and write JavaScript where you need it. It is a self-hosted alternative to Zapier and Make, with no limit on executions and your data on your own server.
 
+![The n8n workflow editor](https://raw.githubusercontent.com/n8n-io/n8n/ac04857678b09b9cb72c63c3f6c32bce4d0142a6/assets/n8n-screenshot-readme.png)
+
 ## About Hosting n8n
 
 This template runs n8n in queue mode: the n8n service serves the editor and takes webhooks, and a separate n8n Worker runs every execution. Postgres and Redis sit on Railway's private network, each with its own volume.
