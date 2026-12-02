@@ -2,7 +2,7 @@
 
 Run [n8n](https://github.com/n8n-io/n8n), the workflow automation tool, on Railway in queue mode: a main service for the editor and webhooks, a separate worker that runs the workflows, Postgres and Redis. A self-hosted alternative to Zapier and Make with 400+ integrations and AI agents, and no limit on executions.
 
-[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/REPLACE_WITH_CODE?utm_medium=integration&utm_source=template&utm_campaign=n8n)
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/s4Pta4?utm_medium=integration&utm_source=template&utm_campaign=n8n)
 
 ## What you get
 
