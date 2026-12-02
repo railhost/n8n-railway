@@ -1,0 +1,69 @@
+# Local copy of the Railway setup: the n8n main and a worker, plus Postgres and
+# Redis with volumes. Used by scripts/smoke-test.sh. The values below are for
+# local testing only.
+name: n8n-smoke
+
+x-n8n: &n8n
+  build: .
+  image: n8n-smoke:latest
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: ghcr.io/railwayapp-templates/postgres-ssl:18
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: smoke-postgres-password
+      POSTGRES_DB: railway
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "railway"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:8.2
+    command: ["redis-server", "--requirepass", "smoke-redis-password", "--save", "60", "1"]
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "smoke-redis-password", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  n8n:
+    <<: *n8n
+    ports:
+      - "${SMOKE_PORT:-39400}:8080"
+    environment:
+      DATABASE_URL: postgresql://postgres:smoke-postgres-password@postgres:5432/railway
+      REDIS_URL: redis://default:smoke-redis-password@redis:6379
+      N8N_ENCRYPTION_KEY: ${SMOKE_ENCRYPTION_KEY:-smoke-encryption-key}
+      N8N_OWNER_EMAIL: ${SMOKE_OWNER_EMAIL:-owner@example.com}
+      N8N_OWNER_PASSWORD: ${SMOKE_OWNER_PASSWORD:-smoke-owner-password}
+      N8N_WEBHOOK_URL: http://127.0.0.1:${SMOKE_PORT:-39400}/
+      # Local HTTP: without this, n8n marks its cookie secure and curl drops it.
+      N8N_SECURE_COOKIE: "false"
+
+  n8n-worker:
+    <<: *n8n
+    ports:
+      - "${SMOKE_WORKER_PORT:-39401}:8080"
+    environment:
+      N8N_PROCESS: worker
+      DATABASE_URL: postgresql://postgres:smoke-postgres-password@postgres:5432/railway
+      REDIS_URL: redis://default:smoke-redis-password@redis:6379
+      N8N_ENCRYPTION_KEY: ${SMOKE_ENCRYPTION_KEY:-smoke-encryption-key}
+      N8N_WEBHOOK_URL: http://127.0.0.1:${SMOKE_PORT:-39400}/
+
+volumes:
+  postgres:
+  redis:

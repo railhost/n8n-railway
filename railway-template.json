@@ -1,0 +1,218 @@
+{
+  "name": "n8n | Queue Mode Workflow Automation (Make Alternative)",
+  "description": "Zapier alternative: worker, Postgres, Redis, locked owner, tested updates",
+  "category": "Automation",
+  "icon": "https://raw.githubusercontent.com/n8n-io/n8n/cb7e8945cf300ff4a6098f487ccb572e429895ae/packages/@n8n/backend-docs-site/public/favicon.svg",
+  "services": {
+    "7b9d129b-3b77-49d0-8cde-4ba09da9ae6d": {
+      "name": "n8n",
+      "source": {
+        "repo": "railhost/n8n-railway",
+        "branch": "main"
+      },
+      "deploy": {
+        "healthcheckPath": "/healthz/readiness"
+      },
+      "variables": {
+        "N8N_OWNER_EMAIL": {
+          "defaultValue": "admin@${{RAILWAY_PUBLIC_DOMAIN}}",
+          "description": "Login email for the owner account, created on the first boot. Change it to your own email if you like.",
+          "isOptional": false
+        },
+        "N8N_OWNER_PASSWORD": {
+          "defaultValue": "${{secret(24)}}",
+          "description": "Owner password. n8n resets the owner to these values on every start, so change the password here, not in n8n.",
+          "isOptional": false
+        },
+        "N8N_ENCRYPTION_KEY": {
+          "defaultValue": "${{secret(48)}}",
+          "description": "Encrypts saved credentials. The worker uses the same key. Never change it, or saved credentials become unreadable.",
+          "isOptional": false
+        },
+        "DATABASE_URL": {
+          "defaultValue": "${{Postgres.DATABASE_URL}}",
+          "description": "Postgres for workflows, credentials, executions and binary data.",
+          "isOptional": false
+        },
+        "REDIS_URL": {
+          "defaultValue": "${{Redis.REDIS_URL}}",
+          "description": "Redis queue that hands executions from the main to the workers.",
+          "isOptional": false
+        },
+        "N8N_WEBHOOK_URL": {
+          "defaultValue": "https://${{RAILWAY_PUBLIC_DOMAIN}}/",
+          "description": "Public URL for webhooks and links. Set it to your own domain if you add one.",
+          "isOptional": false
+        }
+      },
+      "networking": {
+        "serviceDomains": {
+          "<hasDomain>:8080": {
+            "port": 8080
+          }
+        }
+      }
+    },
+    "2c9b14c6-839a-4753-b39f-3f9e455b7682": {
+      "name": "n8n Worker",
+      "source": {
+        "repo": "railhost/n8n-railway",
+        "branch": "main"
+      },
+      "deploy": {
+        "healthcheckPath": "/healthz/readiness"
+      },
+      "variables": {
+        "N8N_PROCESS": {
+          "defaultValue": "worker",
+          "description": "Runs this service as an n8n worker. Keep it set to worker.",
+          "isOptional": false
+        },
+        "N8N_ENCRYPTION_KEY": {
+          "defaultValue": "${{n8n.N8N_ENCRYPTION_KEY}}",
+          "description": "The main's encryption key, so the worker can read saved credentials.",
+          "isOptional": false
+        },
+        "DATABASE_URL": {
+          "defaultValue": "${{Postgres.DATABASE_URL}}",
+          "description": "Postgres for workflows, credentials, executions and binary data.",
+          "isOptional": false
+        },
+        "REDIS_URL": {
+          "defaultValue": "${{Redis.REDIS_URL}}",
+          "description": "Redis queue that hands executions from the main to the workers.",
+          "isOptional": false
+        },
+        "N8N_WEBHOOK_URL": {
+          "defaultValue": "${{n8n.N8N_WEBHOOK_URL}}",
+          "description": "The main's public URL, used in links that workflows build, such as Wait node resume URLs.",
+          "isOptional": false
+        }
+      }
+    },
+    "8cea2648-fe08-43d0-9736-f814d92d7c5d": {
+      "name": "Postgres",
+      "icon": "https://devicons.railway.app/i/postgresql.svg",
+      "source": {
+        "image": "ghcr.io/railwayapp-templates/postgres-ssl:18"
+      },
+      "deploy": {
+        "requiredMountPath": "/var/lib/postgresql/data"
+      },
+      "variables": {
+        "PGDATA": {
+          "isOptional": false,
+          "description": "Location where the database will be initialized",
+          "defaultValue": "/var/lib/postgresql/data/pgdata"
+        },
+        "PGHOST": {
+          "isOptional": false,
+          "description": "Railway Private Domain Name.",
+          "defaultValue": "${{RAILWAY_PRIVATE_DOMAIN}}"
+        },
+        "PGPORT": {
+          "isOptional": false,
+          "description": "Port to connect to Postgres.",
+          "defaultValue": "5432"
+        },
+        "PGUSER": {
+          "isOptional": false,
+          "description": "Required variable for Data panel",
+          "defaultValue": "${{ POSTGRES_USER }}"
+        },
+        "PGDATABASE": {
+          "isOptional": false,
+          "description": "Required variable for the data panel.",
+          "defaultValue": "${{POSTGRES_DB}}"
+        },
+        "PGPASSWORD": {
+          "isOptional": false,
+          "description": "Required variable for Data panel",
+          "defaultValue": "${{POSTGRES_PASSWORD}}"
+        },
+        "POSTGRES_DB": {
+          "isOptional": false,
+          "description": "Default database created when image is started.",
+          "defaultValue": "railway"
+        },
+        "DATABASE_URL": {
+          "isOptional": false,
+          "description": "URL to connect to Postgres database.",
+          "defaultValue": "postgresql://${{PGUSER}}:${{POSTGRES_PASSWORD}}@${{RAILWAY_PRIVATE_DOMAIN}}:5432/${{PGDATABASE}}"
+        },
+        "POSTGRES_USER": {
+          "isOptional": false,
+          "description": "User to connect to Postgres DB",
+          "defaultValue": "postgres"
+        },
+        "SSL_CERT_DAYS": {
+          "isOptional": true,
+          "description": "SSL certificate expiry in days.",
+          "defaultValue": "820"
+        },
+        "POSTGRES_PASSWORD": {
+          "isOptional": false,
+          "description": "Password to connect to DB",
+          "defaultValue": "${{ secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ\") }}"
+        },
+        "RAILWAY_DEPLOYMENT_DRAINING_SECONDS": {
+          "isOptional": false,
+          "description": "Allow Postgres to cleanly shut down",
+          "defaultValue": "60"
+        }
+      },
+      "volumeMounts": {
+        "8cea2648-fe08-43d0-9736-f814d92d7c5d": {
+          "mountPath": "/var/lib/postgresql/data"
+        }
+      }
+    },
+    "a049558a-f9a6-4a54-b27f-d32dd5a54dae": {
+      "name": "Redis",
+      "icon": "https://cdn.sanity.io/images/sy1jschh/production/0ce0bfdcfbdbf69662b1116671f97c2dd788b655-157x157.svg",
+      "source": {
+        "image": "redis:8.2"
+      },
+      "deploy": {
+        "startCommand": "/bin/sh -c \"rm -rf $RAILWAY_VOLUME_MOUNT_PATH/lost+found/ && exec docker-entrypoint.sh redis-server --requirepass $REDIS_PASSWORD --save 60 1 --dir $RAILWAY_VOLUME_MOUNT_PATH\""
+      },
+      "variables": {
+        "REDISHOST": {
+          "isOptional": false,
+          "description": "Private network hostname of the Redis service, only resolvable from services in the same environment",
+          "defaultValue": "${{RAILWAY_PRIVATE_DOMAIN}}"
+        },
+        "REDISPORT": {
+          "isOptional": false,
+          "description": "Port that Redis listens on",
+          "defaultValue": "6379"
+        },
+        "REDISUSER": {
+          "isOptional": false,
+          "description": "Username for authenticating with Redis",
+          "defaultValue": "default"
+        },
+        "REDIS_URL": {
+          "isOptional": false,
+          "description": "Connection string for connecting to Redis using the private network",
+          "defaultValue": "redis://${{ REDISUSER }}:${{ REDIS_PASSWORD }}@${{ REDISHOST }}:${{ REDISPORT }}"
+        },
+        "REDISPASSWORD": {
+          "isOptional": false,
+          "description": "Alias of REDIS_PASSWORD for clients that expect the unseparated name",
+          "defaultValue": "${{REDIS_PASSWORD}}"
+        },
+        "REDIS_PASSWORD": {
+          "isOptional": false,
+          "description": "Randomly generated password for authenticating with Redis",
+          "defaultValue": "${{ secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ\") }}"
+        }
+      },
+      "volumeMounts": {
+        "a049558a-f9a6-4a54-b27f-d32dd5a54dae": {
+          "mountPath": "/data"
+        }
+      }
+    }
+  }
+}
