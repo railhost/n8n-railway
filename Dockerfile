@@ -7,7 +7,7 @@
 # the worker. railway-env.cjs turns the template's variables into the ones n8n
 # reads and creates the owner account from N8N_OWNER_EMAIL and
 # N8N_OWNER_PASSWORD, so the setup page is never open to a stranger.
-ARG N8N_VERSION=3.4.3
+ARG N8N_VERSION=3.4.4
 FROM n8nio/n8n:${N8N_VERSION}
 
 COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/railway-entrypoint.sh
